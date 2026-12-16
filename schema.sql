@@ -129,3 +129,10 @@ CREATE TABLE IF NOT EXISTS mcp_tokens (
 CREATE INDEX IF NOT EXISTS idx_mcp_tokens_user ON mcp_tokens(user_id);
 CREATE INDEX IF NOT EXISTS idx_mcp_tokens_hash ON mcp_tokens(token_hash);
 
+
+CREATE TABLE IF NOT EXISTS mcp_oauth (
+  id TEXT PRIMARY KEY REFERENCES mcp_tokens(id) ON DELETE CASCADE,
+  issuer TEXT NOT NULL, client_id TEXT NOT NULL, redirect_uri TEXT NOT NULL,
+  challenge TEXT NOT NULL, code_hash TEXT UNIQUE, access_hash TEXT UNIQUE,
+  refresh_hash TEXT UNIQUE, expires INTEGER NOT NULL, refresh_expires INTEGER NOT NULL
+);
