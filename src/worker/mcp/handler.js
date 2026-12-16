@@ -26,7 +26,7 @@ function mcpCorsHeaders() {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'POST, GET, DELETE, OPTIONS',
     'Access-Control-Allow-Headers': 'Authorization, Content-Type, Accept, Mcp-Session-Id, Mcp-Protocol-Version',
-    'Access-Control-Expose-Headers': 'Mcp-Session-Id, Mcp-Protocol-Version',
+    'Access-Control-Expose-Headers': 'WWW-Authenticate, Mcp-Session-Id, Mcp-Protocol-Version',
     'Cache-Control': 'no-store',
     'X-Content-Type-Options': 'nosniff',
   };
@@ -160,7 +160,7 @@ export async function handleMcpRequest(request, env, ctx) {
     return mcpJson(
       jsonRpcError(null, -32001, 'Unauthorized: valid Bearer token required'),
       401,
-      { 'WWW-Authenticate': 'Bearer realm="taskmanagerpwa-mcp"' }
+      { 'WWW-Authenticate': `Bearer realm="taskmanagerpwa-mcp", resource_metadata="${new URL(request.url).origin}/.well-known/oauth-protected-resource/mcp"` }
     );
   }
 

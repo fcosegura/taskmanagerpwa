@@ -2,6 +2,17 @@
 
 El Cloudflare Worker expone un servidor **Model Context Protocol (MCP)** remoto mediante transporte **Streamable HTTP** en `/mcp` (`https://<tu-worker>/mcp`).
 
+## Conectar ChatGPT por OAuth
+
+1. Despliega el Worker y los recursos de la PWA juntos. El Worker crea la tabla `mcp_oauth` automáticamente en D1 y reutiliza la configuración de Google y cifrado de la aplicación.
+2. En ChatGPT, introduce `https://<tu-worker>/mcp`, selecciona **OAuth** y el registro dinámico de cliente público con PKCE S256. El alcance es `mcp`.
+3. Si aparece **Continuar**, abre Task Manager en el mismo navegador, inicia sesión con Google y vuelve a la pestaña de autorización.
+4. Revisa los permisos antes de autorizar. La conexión permite leer, modificar y eliminar tareas en todos tus perfiles. Puedes revocarla en **Configuración → Acceso remoto (MCP) → ChatGPT (OAuth)**.
+
+El descubrimiento usa `/.well-known/oauth-protected-resource/mcp` y `/.well-known/oauth-authorization-server`. El registro en `/register` solo acepta las URL de retorno exactas `https://chatgpt.com/connector_platform_oauth_redirect` y `https://platform.openai.com/apps-manage/oauth`. Cada conjunto de URL tiene un identificador de cliente público estable y no requiere secreto.
+
+El código de `/authorize` caduca en cinco minutos y se canjea una vez en `/token`. El acceso dura una hora. Cada renovación reemplaza ambos tokens y abre un nuevo plazo de 30 días para renovar. `/revoke` invalida la conexión completa. La sesión de la PWA y la autorización de ChatGPT son independientes después del consentimiento.
+
 ## 1. Generar un token personal
 
 1. Inicia sesión en Task Manager PWA.
@@ -42,7 +53,7 @@ Ejemplo de configuración para clientes compatibles con MCP Streamable HTTP:
 
 ## 4. Seguridad
 
-- Autenticación mediante `Authorization: Bearer tm_...`.
-- Los tokens se almacenan hasheados con SHA-256 en la tabla `mcp_tokens` de D1.
+- Autenticación mediante `Authorization: Bearer` con un token personal u OAuth.
+- Los tokens se almacenan hasheados con SHA-256 en las tablas `mcp_tokens` y `mcp_oauth` de D1.
 - Todos los campos sensibles de las tareas siguen cifrándose con AES-256-GCM mediante `DATA_ENCRYPTION_KEY`, igual que en la PWA.
 - Aislamiento estricto por usuario (`user_id`) y soporte opcional de restricción por workspace (`profile_id`).

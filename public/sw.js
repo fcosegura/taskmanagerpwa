@@ -43,7 +43,8 @@ self.addEventListener('fetch', (event) => {
   }
 
   // Nunca cachear API: siempre red para evitar respuestas stale en sync/workspaces.
-  if (url.pathname.startsWith('/api/')) {
+  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/.well-known/') ||
+      ['/authorize', '/register', '/token', '/revoke', '/mcp'].includes(url.pathname)) {
     event.respondWith(fetch(request));
     return;
   }

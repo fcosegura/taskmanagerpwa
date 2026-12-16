@@ -25,6 +25,15 @@ export function extractBearerToken(request) {
 
 export async function authenticateMcpRequest(request, env, ctx) {
   const rawToken = extractBearerToken(request);
+  if (/^oa_[a-f0-9]{64}$/.test(rawToken)) {
+    const row = await env.DB.prepare(
+      `SELECT t.id, t.user_id FROM mcp_oauth o JOIN mcp_tokens t ON t.id = o.id
+       WHERE o.access_hash = ? AND o.issuer = ? AND o.expires > ? AND t.revoked_at IS NULL`
+    ).bind(await sha256HexOfUtf8(rawToken), new URL(request.url).origin, Math.floor(Date.now() / 1000)).first();
+    if (!row) return null;
+    await env.DB.prepare('UPDATE mcp_tokens SET last_used_at = CURRENT_TIMESTAMP WHERE id = ?').bind(row.id).run();
+    return { tokenId: row.id, userId: row.user_id, scopedProfileId: null };
+  }
   if (!isValidMcpTokenFormat(rawToken)) return null;
 
   const tokenHash = await sha256HexOfUtf8(rawToken);

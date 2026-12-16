@@ -12,10 +12,15 @@ import { handleMcpTokenRoutes } from './worker/routes/mcpTokens.js';
 import { handleDataRoutes } from './worker/routes/data.js';
 import { handleMcpRequest } from './worker/mcp/handler.js';
 
+import { handleOAuth } from './worker/mcp/oauth.js';
+
 export default {
   // Worker Version: 2026.08.06.1
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+
+    const oauth = await handleOAuth(request, url, env);
+    if (oauth) return oauth;
 
     if (url.pathname === '/mcp') {
       return handleMcpRequest(request, env, ctx);

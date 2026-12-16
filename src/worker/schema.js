@@ -49,6 +49,12 @@ export const ensureSecuritySchema = createSchemaCache(async (env) => {
   await safeExec(
     'CREATE TABLE IF NOT EXISTS mcp_tokens (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, name TEXT NOT NULL, token_hash TEXT NOT NULL UNIQUE, token_prefix TEXT NOT NULL, profile_id TEXT, created_at DATETIME DEFAULT CURRENT_TIMESTAMP, last_used_at DATETIME, revoked_at DATETIME)'
   );
+  await safeExec(`CREATE TABLE IF NOT EXISTS mcp_oauth (
+  id TEXT PRIMARY KEY REFERENCES mcp_tokens(id) ON DELETE CASCADE,
+  issuer TEXT NOT NULL, client_id TEXT NOT NULL, redirect_uri TEXT NOT NULL,
+  challenge TEXT NOT NULL, code_hash TEXT UNIQUE, access_hash TEXT UNIQUE,
+  refresh_hash TEXT UNIQUE, expires INTEGER NOT NULL, refresh_expires INTEGER NOT NULL
+)`);
   await safeExec('CREATE INDEX IF NOT EXISTS idx_mcp_tokens_user ON mcp_tokens(user_id)');
   await safeExec('CREATE INDEX IF NOT EXISTS idx_mcp_tokens_hash ON mcp_tokens(token_hash)');
 });
