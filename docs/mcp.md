@@ -9,7 +9,7 @@ El Cloudflare Worker expone un servidor **Model Context Protocol (MCP)** remoto 
 3. Si aparece **Continuar**, abre Task Manager en el mismo navegador, inicia sesión con Google y vuelve a la pestaña de autorización.
 4. Revisa los permisos antes de autorizar. La conexión permite leer, modificar y eliminar tareas en todos tus perfiles. Puedes revocarla en **Configuración → Acceso remoto (MCP) → ChatGPT (OAuth)**.
 
-El descubrimiento usa `/.well-known/oauth-protected-resource/mcp` y `/.well-known/oauth-authorization-server`. El registro en `/register` solo acepta las URL de retorno exactas `https://chatgpt.com/connector_platform_oauth_redirect` y `https://platform.openai.com/apps-manage/oauth`. Cada conjunto de URL tiene un identificador de cliente público estable y no requiere secreto.
+El descubrimiento usa `/.well-known/oauth-protected-resource/mcp` y `/.well-known/oauth-authorization-server`. El registro en `/register` admite una URL específica de ChatGPT por registro en `https://chatgpt.com/connector/oauth/<id>` (con sufijo opcional `/callback` o `/redirect`). El identificador de cliente incluye el hash de la URL exacta. También se mantienen las URL de retorno anteriores `https://chatgpt.com/connector_platform_oauth_redirect` y `https://platform.openai.com/apps-manage/oauth`. Cada conjunto de URL tiene un identificador de cliente público estable y no requiere secreto.
 
 El código de `/authorize` caduca en cinco minutos y se canjea una vez en `/token`. El acceso dura una hora. Cada renovación reemplaza ambos tokens y abre un nuevo plazo de 30 días para renovar. `/revoke` invalida la conexión completa. La sesión de la PWA y la autorización de ChatGPT son independientes después del consentimiento.
 

@@ -32,17 +32,34 @@ function metadata(origin, path) {
   }
 }
 
+// Keep legacy IDs stable. Bind a connector-specific callback to its exact URI
+// without storing untrusted registration requests in D1.
+function connectorCallback(uri) {
+  return typeof uri === 'string' &&
+    /^https:\/\/chatgpt\.com\/connector\/oauth\/[A-Za-z0-9_-]{1,256}(?:\/(?:callback|redirect))?$/.test(uri);
+}
+
+async function matchesCallback(client, redirect) {
+  const match = /^chatgpt-([0-3])(?:-([a-f0-9]{64}))?$/.exec(client);
+  if (!match) return false;
+  const index = callbacks.indexOf(redirect);
+  if (index >= 0) return Boolean(Number(match[1]) & (1 << index));
+  return connectorCallback(redirect) && match[2] === await hash(redirect);
+}
+
 async function register(request) {
   const body = await request.json().catch(() => null);
   const uris = body?.redirect_uris;
-  if (!Array.isArray(uris) || !uris.length || uris.some(uri => !callbacks.includes(uri))) {
+  const custom = Array.isArray(uris) ? uris.filter(uri => !callbacks.includes(uri)) : [];
+  if (!Array.isArray(uris) || !uris.length || custom.length > 1 || !custom.every(connectorCallback)) {
     return error('invalid_redirect_uri');
   }
   if (body.token_endpoint_auth_method && body.token_endpoint_auth_method !== 'none') {
     return error('invalid_client_metadata');
   }
   const mask = callbacks.reduce((n, uri, i) => n | (uris.includes(uri) ? 1 << i : 0), 0);
-  return json({ client_id: 'chatgpt-' + mask, redirect_uris: uris, token_endpoint_auth_method: 'none',
+  const suffix = custom.length ? '-' + await hash(custom[0]) : '';
+  return json({ client_id: 'chatgpt-' + mask + suffix, redirect_uris: uris, token_endpoint_auth_method: 'none',
     grant_types: grants, response_types: ['code'], scope: 'mcp' }, { status: 201 });
 }
 
@@ -64,8 +81,7 @@ async function authorize(request, url, env) {
   const client = p.get('client_id');
   const redirect = p.get('redirect_uri');
   const challenge = p.get('code_challenge');
-  const index = callbacks.indexOf(redirect);
-  if (index < 0 || !/^chatgpt-[123]$/.test(client) || !(Number(client.at(-1)) & (1 << index)) ||
+  if (!(await matchesCallback(client, redirect)) ||
       p.get('response_type') !== 'code' || p.get('code_challenge_method') !== 'S256' ||
       !/^[\w-]{43}$/.test(challenge || '')) return error();
 

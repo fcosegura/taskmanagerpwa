@@ -380,13 +380,24 @@ test('ChatGPT OAuth discovery, consent, S256, rotation and revocation', async t 
   assert.deepEqual(server.code_challenge_methods_supported, ['S256']);
   const register = uri => fetchWorker('/register', { method: 'POST', body: JSON.stringify({ redirect_uris: [uri] }) });
   assert.equal((await register('https://example.org')).status, 400);
-  const redirect_uri = 'https://chatgpt.com/connector_platform_oauth_redirect';
+  const legacy = 'https://chatgpt.com/connector_platform_oauth_redirect';
+  assert.equal((await (await register(legacy)).json()).client_id, 'chatgpt-1');
+  const redirect_uri = 'https://chatgpt.com/connector/oauth/Example_9-ABC';
+  for (const invalid of [redirect_uri + '?next=x', redirect_uri + '#fragment',
+    redirect_uri.replace('.com/', '.com.example.org/'), redirect_uri + '/../other']) {
+    assert.equal((await register(invalid)).status, 400);
+  }
   const { client_id } = await (await register(redirect_uri)).json();
   const code_verifier = 'v'.repeat(48);
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code_verifier));
   const code_challenge = Buffer.from(digest).toString('base64url');
   const path = '/authorize?' + new URLSearchParams({ client_id, redirect_uri, code_challenge,
     code_challenge_method: 'S256', response_type: 'code', state: 'xyz', resource: resource.resource });
+  assert.ok(client_id);
+  const other = await (await register(redirect_uri + '2')).json();
+  assert.notEqual(other.client_id, client_id);
+  assert.equal((await fetchWorker(path.replace(client_id, other.client_id))).status, 400);
+  assert.equal((await fetchWorker(path.replace(client_id, 'chatgpt-3'))).status, 400);
   const headers = { Cookie: '__Host-taskmanager_session=' + sessionA, Origin: origin };
   assert.match(await (await fetchWorker(path)).text(), /Continuar/);
   const html = await (await fetchWorker(path, { headers })).text();
