@@ -8,12 +8,18 @@ import { handleAuthRoutes } from './worker/routes/auth.js';
 import { handleNoteRoutes } from './worker/routes/notes.js';
 import { handleTaskAiRoutes } from './worker/routes/taskAi.js';
 import { handleProfileRoutes } from './worker/routes/profiles.js';
+import { handleMcpTokenRoutes } from './worker/routes/mcpTokens.js';
 import { handleDataRoutes } from './worker/routes/data.js';
+import { handleMcpRequest } from './worker/mcp/handler.js';
 
 export default {
   // Worker Version: 2026.08.06.1
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+
+    if (url.pathname === '/mcp') {
+      return handleMcpRequest(request, env, ctx);
+    }
 
     if (url.pathname.startsWith('/api/')) {
       if (!env?.DB) {
@@ -44,7 +50,7 @@ export default {
         const profileId = await resolveProfileId(env, userId, requestedProfileId, dataKey);
 
         const context = { request, path, url, env, ctx, userId, profileId, dataKey, taskSchema };
-        for (const handle of [handleNoteRoutes, handleTaskAiRoutes, handleProfileRoutes, handleDataRoutes]) {
+        for (const handle of [handleNoteRoutes, handleTaskAiRoutes, handleProfileRoutes, handleMcpTokenRoutes, handleDataRoutes]) {
           const response = await handle(context);
           if (response) return response;
         }

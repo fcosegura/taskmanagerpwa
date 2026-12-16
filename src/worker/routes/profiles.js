@@ -52,6 +52,7 @@ export async function handleProfileRoutes({ request, path, env, userId, dataKey 
       env.DB.prepare("DELETE FROM notes WHERE user_id = ? AND profile_id = ?").bind(userId, targetProfileId),
       env.DB.prepare("DELETE FROM events WHERE user_id = ? AND profile_id = ?").bind(userId, targetProfileId),
       env.DB.prepare("DELETE FROM note_ai_meta WHERE user_id = ? AND profile_id = ?").bind(userId, targetProfileId),
+      env.DB.prepare("DELETE FROM mcp_tokens WHERE user_id = ? AND profile_id = ?").bind(userId, targetProfileId),
       env.DB.prepare("DELETE FROM profiles WHERE user_id = ? AND id = ?").bind(userId, targetProfileId)
     ]);
 

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { PRIORITY, normalizeStatuses } from '../constants.js';
+import McpTokensModal from './McpTokensModal.jsx';
 
 const modalStyle = {
   width: 'min(380px, 100%)',
@@ -30,6 +31,8 @@ export default function SettingsModal({
   childTaskAllowedStatuses = [],
   onSaveChildTaskAllowedStatuses,
   statuses = [],
+  profiles = [],
+  authenticated = false,
   density = 'comfortable',
   onToggleDensity,
   noteAiPrefs,
@@ -40,6 +43,7 @@ export default function SettingsModal({
   const [showNextFocusStatuses, setShowNextFocusStatuses] = useState(false);
   const [showChildTaskStatuses, setShowChildTaskStatuses] = useState(false);
   const [showNoteAi, setShowNoteAi] = useState(false);
+  const [showMcpTokens, setShowMcpTokens] = useState(false);
 
   const selectableStatuses = useMemo(
     () => normalizeStatuses(statuses).filter((s) => !s.isTerminal),
@@ -217,6 +221,32 @@ export default function SettingsModal({
             >
               <span>Organización automática de notas</span>
               <span style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>Ajustar</span>
+            </button>
+          )}
+
+          {authenticated && (
+            <button
+              type="button"
+              onClick={() => setShowMcpTokens(true)}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                width: '100%',
+                padding: '12px 14px',
+                borderRadius: 12,
+                border: '1px solid var(--color-border-tertiary)',
+                background: 'var(--color-background-secondary)',
+                color: 'var(--color-text-primary)',
+                fontSize: 13,
+                fontWeight: 600,
+                cursor: 'pointer',
+                textAlign: 'left',
+                marginTop: 10,
+              }}
+            >
+              <span>Acceso remoto (MCP)</span>
+              <span style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>Tokens</span>
             </button>
           )}
 
@@ -496,6 +526,13 @@ export default function SettingsModal({
             </button>
           </div>
         </div>
+      )}
+
+      {showMcpTokens && authenticated && (
+        <McpTokensModal
+          profiles={profiles}
+          onClose={() => setShowMcpTokens(false)}
+        />
       )}
     </>
   );
