@@ -46,6 +46,11 @@ export const ensureSecuritySchema = createSchemaCache(async (env) => {
   await safeExec(
     'CREATE TABLE IF NOT EXISTS ai_rate_limits (user_id TEXT PRIMARY KEY, window_start INTEGER NOT NULL, request_count INTEGER NOT NULL DEFAULT 0)'
   );
+  await safeExec(
+    'CREATE TABLE IF NOT EXISTS mcp_tokens (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, name TEXT NOT NULL, token_hash TEXT NOT NULL UNIQUE, token_prefix TEXT NOT NULL, profile_id TEXT, created_at DATETIME DEFAULT CURRENT_TIMESTAMP, last_used_at DATETIME, revoked_at DATETIME)'
+  );
+  await safeExec('CREATE INDEX IF NOT EXISTS idx_mcp_tokens_user ON mcp_tokens(user_id)');
+  await safeExec('CREATE INDEX IF NOT EXISTS idx_mcp_tokens_hash ON mcp_tokens(token_hash)');
 });
 
 export const ensureProfilesSchema = createSchemaCache(async (env) => {

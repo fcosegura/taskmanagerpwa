@@ -2270,6 +2270,8 @@ export default function App() {
             setNextFocusAllowedStatuses(next);
           }}
           statuses={statuses}
+          profiles={profiles}
+          authenticated={authenticated}
           density={density}
           onToggleDensity={toggleDensity}
           childTaskAllowedStatuses={childTaskAllowedStatuses}
